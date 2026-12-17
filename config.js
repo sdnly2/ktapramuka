@@ -2,7 +2,6 @@
 // CONFIG.JS - PENGHUBUNG GITHUB PAGES KE GOOGLE APPS SCRIPT
 // =========================================================
 
-// GANTI URL DI BAWAH INI DENGAN URL WEB APP (/exec) DARI TAHAP 1
 const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwxoR0nMk2xqi35BvZVbPi5UDxkiVXJyhUveCyMjL_5ltsilAVfF8siC1v6ur5m1yls/exec";
 
 /**
@@ -10,8 +9,8 @@ const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwxoR0nMk2xqi35BvZV
  * Menggunakan text/plain agar bebas blokir CORS browser.
  */
 async function callGasApi(action, payload = {}) {
-  if (!GAS_API_URL || GAS_API_URL.includes("https://script.google.com/macros/s/AKfycbwxoR0nMk2xqi35BvZVbPi5UDxkiVXJyhUveCyMjL_5ltsilAVfF8siC1v6ur5m1yls/exec")) {
-    throw new Error("URL Web App GAS belum diisi pada file config.js.");
+  if (!GAS_API_URL || !GAS_API_URL.startsWith("https://script.google.com/")) {
+    throw new Error("URL Web App GAS belum valid pada file config.js.");
   }
 
   let response;
