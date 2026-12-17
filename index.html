@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Pendaftaran KTA Pramuka - SDN Layungsari 2</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <style>
+    body { background-color: #f4f6f9; font-family: 'Segoe UI', sans-serif; }
+    .form-container { max-width: 700px; margin: 20px auto; padding: 0 10px; }
+    .card { border: none; border-radius: 15px; box-shadow: 0 5px 20px rgba(0,0,0,0.1); overflow: hidden; }
+    .card-header { background: linear-gradient(135deg, #6c4f3d 0%, #8b5a2b 100%); color: white; padding: 25px 15px; }
+    .card-header h3 { margin: 0; font-weight: 700; font-size: 1.5rem; text-shadow: 1px 1px 2px rgba(0,0,0,0.3); }
+    .subtitle-sd { font-size: 1.15rem; font-weight: 600; color: #ffca28; margin-top: 5px; margin-bottom: 8px; letter-spacing: 0.5px; }
+    .desc-text { font-size: 0.9rem; margin-bottom: 0; opacity: 0.85; }
+    .form-label { font-weight: 600; color: #495057; font-size: 0.9rem; margin-bottom: 5px; }
+    .input-group-text { background-color: #e9ecef; border-right: 0; color: #8b5a2b; width: 45px; justify-content: center; }
+    .form-control, .form-select { border-left: 0; box-shadow: none !important; font-size: 0.95rem; }
+    .form-control:focus, .form-select:focus { border-color: #8b5a2b; }
+    .btn-submit { background: linear-gradient(135deg, #28a745 0%, #218838 100%); color: white; font-weight: bold; padding: 12px; font-size: 1.1rem; border-radius: 8px; border: none; }
+    .btn-submit:hover { color: white; opacity: 0.95; }
+    .overlay-screen { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 9999; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+    #loading, #loadingStatus { background: rgba(255,255,255,0.95); }
+    #success { background: white; }
+    .success-icon { font-size: 5rem; color: #28a745; animation: popIn 0.5s; }
+    @keyframes popIn { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+    .closed-image { width: 100%; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); display: none; }
+  </style>
+</head>
+<body>
+
+<!-- NATIVE HTML5 AUDIO: Disembunyikan, menggunakan link Catbox -->
+<audio id="bgAudioElement" loop preload="auto" style="display:none;">
+  <source id="audioSource" src="" type="audio/mpeg">
+</audio>
+
+<div id="loadingStatus" class="overlay-screen" style="display: flex;">
+  <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status"></div>
+  <h5 class="mt-3 text-primary fw-bold">Memeriksa Status Web...</h5>
+</div>
+
+<!-- INFORMASI JIKA WEB DITUTUP -->
+<div class="container form-container d-none" id="closedMessage">
+  <div class="card text-center border-0 shadow-sm" style="padding: 10px; border-radius: 15px; background: transparent;">
+
+    <!-- Element gambar -->
+    <img id="closedImage" class="closed-image" alt="Pendaftaran Ditutup">
+
+    <div id="closedFallbackText" class="d-none mt-3 text-danger fw-bold fs-5">
+      <i class="fa-solid fa-lock me-2"></i> PENDAFTARAN SEDANG DITUTUP
+    </div>
+
+    <!-- Area Tombol Tambahan -->
+    <div id="closedButtons" class="mt-4 mb-2 d-none px-3">
+      <button id="btnToggleMusic" class="btn btn-submit w-100 mb-3 shadow-sm" onclick="toggleMusic()" style="border-radius: 12px;">
+        <i id="musicIcon" class="fa-solid fa-music me-2"></i><span id="musicBtnText">Menunggu? Dengarkan ini</span>
+      </button>
+      <button class="btn btn-outline-secondary w-100 fw-bold shadow-sm" onclick="cekProsesKta()" style="border-radius: 12px; border-width: 2px;">
+        <i class="fa-solid fa-magnifying-glass me-2"></i>Cek Proses KTA
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- FORM UTAMA JIKA BUKA -->
+<div class="container form-container d-none" id="mainForm">
+  <div class="card">
+    <div class="card-header text-center">
+      <h3><i class="fa-solid fa-campground me-2"></i>Pendaftaran KTA Pramuka</h3>
+      <div class="subtitle-sd">SDN Layungsari 2 (03.069 - 03.070)</div>
+      <p class="desc-text">Silakan isi data diri Anda dengan teliti dan benar</p>
+    </div>
+
+    <div class="card-body">
+      <form id="ktaForm">
+        <div class="mb-3">
+          <label class="form-label">Nama Lengkap</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="fa-solid fa-user"></i></span>
+            <input type="text" class="form-control" id="nama" placeholder="Sesuai Akta Kelahiran" onblur="capitalizeName(this)" required>
+          </div>
+        </div>
+        <div class="row mb-0 mb-md-3">
+          <div class="col-12 col-md-6 mb-3 mb-md-0">
+            <label class="form-label">Jenis Kelamin</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="fa-solid fa-venus-mars"></i></span>
+              <select class="form-select" id="jk" required>
+                <option value="">-- Pilih --</option>
+                <option value="Laki-Laki">Laki-Laki / Putra</option>
+                <option value="Putri">Putri</option>
+              </select>
+            </div>
+          </div>
+          <div class="col-12 col-md-6 mb-3 mb-md-0">
+            <label class="form-label">Kelas</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="fa-solid fa-school"></i></span>
+              <select class="form-select" id="kelas" required>
+                <option value="">-- Pilih --</option>
+                <option value="1A">1A</option><option value="1B">1B</option>
+                <option value="2A">2A</option><option value="2B">2B</option>
+                <option value="3A">3A</option><option value="3B">3B</option>
+                <option value="4A">4A</option><option value="4B">4B</option>
+                <option value="5A">5A</option><option value="5B">5B</option>
+                <option value="6A">6A</option><option value="6B">6B</option>
+                <option value="Guru">Guru</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="row mb-0 mb-md-3">
+          <div class="col-12 col-md-6 mb-3 mb-md-0">
+            <label class="form-label">Tempat Lahir</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="fa-solid fa-city"></i></span>
+              <input type="text" class="form-control" id="tempatLahir" placeholder="Kota" onblur="capitalizeName(this)" required>
+            </div>
+          </div>
+          <div class="col-12 col-md-6 mb-3 mb-md-0">
+            <label class="form-label">Tanggal Lahir</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="fa-solid fa-calendar-days"></i></span>
+              <input type="text" class="form-control bg-white" id="tglLahir" placeholder="DD/MM/YYYY" required readonly>
+            </div>
+          </div>
+        </div>
+        <div class="row mb-0 mb-md-3">
+          <div class="col-12 col-md-4 mb-3 mb-md-0">
+            <label class="form-label">Gol. Pramuka</label>
+            <select class="form-select border-start" id="golongan" required>
+              <option value="">-- Pilih --</option>
+              <option value="Siaga">Siaga</option>
+              <option value="Penggalang">Penggalang</option>
+              <option value="Pembina">Pembina</option>
+            </select>
+          </div>
+          <div class="col-12 col-md-4 mb-3 mb-md-0">
+            <label class="form-label">Agama</label>
+            <select class="form-select border-start" id="agama" required>
+              <option value="">-- Pilih --</option>
+              <option value="Islam">Islam</option>
+              <option value="Kristen">Kristen</option>
+              <option value="Katolik">Katolik</option>
+              <option value="Hindu">Hindu</option>
+              <option value="Buddha">Buddha</option>
+              <option value="Konghucu">Konghucu</option>
+            </select>
+          </div>
+          <div class="col-12 col-md-4 mb-3 mb-md-0">
+            <label class="form-label">Gol. Darah</label>
+            <select class="form-select border-start" id="darah" required>
+              <option value="">-- Pilih --</option>
+              <option value="A">A</option>
+              <option value="B">B</option>
+              <option value="AB">AB</option>
+              <option value="O">O</option>
+              <option value="-">Tidak Tahu (-)</option>
+            </select>
+          </div>
+        </div>
+        <div class="mb-4">
+          <label class="form-label">Alamat Lengkap</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="fa-solid fa-map-location-dot"></i></span>
+            <textarea class="form-control" id="alamat" rows="2" placeholder="Nama Jalan, RT/RW" required></textarea>
+          </div>
+        </div>
+        <button type="button" class="btn btn-submit w-100" onclick="showPreview()">
+          <i class="fa-solid fa-paper-plane me-2"></i> Tinjau & Kirim Data
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PRATINJAU -->
+<div class="modal fade" id="previewModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-warning">
+        <h6 class="modal-title fw-bold text-dark"><i class="fa-solid fa-magnifying-glass me-2"></i>Cek Kembali Data Anda</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-0">
+        <div class="table-responsive"><table class="table table-striped table-sm mb-0 fs-6" id="previewContent"></table></div>
+        <div class="p-3 bg-white border-top">
+          <div class="form-check">
+            <input class="form-check-input border-danger" type="checkbox" id="agreeFee" style="cursor: pointer;">
+            <label class="form-check-label text-danger fw-bold" style="font-size: 0.85rem; line-height: 1.3; cursor: pointer;" for="agreeFee">
+              Ya, saya mengetahui dan menyetujui bahwa biaya pendaftaran/cetak KTA Pramuka ini adalah sebesar Rp 15.000,-
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer p-2">
+        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Edit</button>
+        <button type="button" class="btn btn-sm btn-success px-4" onclick="submitForm()">Kirim</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="loading" class="overlay-screen">
+  <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status"></div>
+  <h5 class="mt-3 text-primary fw-bold">Menyimpan...</h5>
+</div>
+
+<div id="success" class="overlay-screen">
+  <i class="fa-solid fa-circle-check success-icon"></i>
+  <h3 class="mt-3 fw-bold text-success">Berhasil!</h3>
+  <p class="text-muted mb-4 px-3">Data tersimpan di Database Pramuka.</p>
+  <div class="d-flex gap-2">
+    <button class="btn btn-outline-success" onclick="resetFormToStart()">Input Data Baru</button>
+    <a href="public.html" class="btn btn-primary"><i class="fa-solid fa-magnifying-glass me-1"></i>Cek Data</a>
+  </div>
+</div>
+
+<!-- SCRIPT PENDUKUNG & CONFIG API -->
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+  // =======================================================
+  // PENGATURAN LINK GAMBAR & AUDIO SAAT WEB DITUTUP
+  // =======================================================
+  const URL_GAMBAR_TUTUP = "https://drive.google.com/file/d/12wBZam1HQoWGaCc_RMN1hYqHq4yalaVG/view";
+  const URL_AUDIO_TUTUP  = "https://files.catbox.moe/depnez.mp3";
+
+  let formData = {};
+  var previewModal = new bootstrap.Modal(document.getElementById('previewModal'));
+  flatpickr("#tglLahir", { dateFormat: "d/m/Y", allowInput: true, placeholder: "DD/MM/YYYY", disableMobile: "true" });
+
+  let isMusicPlaying = false;
+  let audioEl = null;
+
+  document.addEventListener("DOMContentLoaded", async function() {
+    try {
+      const settings = await callGasApi('getSystemSettings');
+      document.getElementById('loadingStatus').style.display = 'none';
+      if (settings && settings.statusWeb === 'TUTUP') {
+        tampilkanLayarTutup();
+      } else {
+        document.getElementById('mainForm').classList.remove('d-none');
+      }
+    } catch (err) {
+      document.getElementById('loadingStatus').style.display = 'none';
+      document.getElementById('mainForm').classList.remove('d-none');
+      console.error("Gagal cek status web:", err);
+    }
+  });
+
+  // FUNGSI SAAT WEB DITUTUP
+  function tampilkanLayarTutup() {
+    // 1. Menampilkan Gambar
+    let finalImgUrl = URL_GAMBAR_TUTUP;
+    if (finalImgUrl.includes('drive.google.com/file/d/')) {
+      let matchImg = finalImgUrl.match(/\/d\/([a-zA-Z0-9_-]+)/) || finalImgUrl.match(/id=([a-zA-Z0-9_-]+)/);
+      if (matchImg && matchImg[1]) {
+        finalImgUrl = "https://drive.google.com/thumbnail?id=" + matchImg[1] + "&sz=w1200";
+      }
+    }
+
+    let imgEl = document.getElementById('closedImage');
+    let fallbackText = document.getElementById('closedFallbackText');
+    if (finalImgUrl && finalImgUrl.trim() !== "") {
+      imgEl.src = finalImgUrl;
+      imgEl.onload = function() { imgEl.style.display = 'block'; fallbackText.classList.add('d-none'); };
+      imgEl.onerror = function() { imgEl.style.display = 'none'; fallbackText.classList.remove('d-none'); };
+    } else {
+      imgEl.style.display = 'none';
+      fallbackText.classList.remove('d-none');
+    }
+
+    // Tampilkan panel pendaftaran ditutup dan kumpulan tombol tambahannya
+    document.getElementById('closedMessage').classList.remove('d-none');
+    document.getElementById('closedButtons').classList.remove('d-none');
+
+    // 2. Persiapan Audio
+    if (URL_AUDIO_TUTUP && URL_AUDIO_TUTUP.trim() !== "") {
+      audioEl = document.getElementById("bgAudioElement");
+      document.getElementById("audioSource").src = URL_AUDIO_TUTUP;
+      audioEl.load();
+      audioEl.onplay = function() {
+        isMusicPlaying = true;
+        document.getElementById('musicIcon').className = "fa-solid fa-pause me-2";
+        document.getElementById('musicBtnText').innerText = "Jeda Musik";
+      };
+      audioEl.onpause = function() {
+        isMusicPlaying = false;
+        document.getElementById('musicIcon').className = "fa-solid fa-music me-2";
+        document.getElementById('musicBtnText').innerText = "Menunggu? Dengarkan ini";
+      };
+    }
+  }
+
+  // FUNGSI TOMBOL TOGGLE MUSIK
+  function toggleMusic() {
+    if (!audioEl) return;
+    if (isMusicPlaying) {
+      audioEl.pause();
+    } else {
+      audioEl.play().catch(e => console.log("Gagal memutar:", e));
+    }
+  }
+
+  // FUNGSI TOMBOL CEK PROSES KTA (DENGAN HITUNG MUNDUR)
+  function cekProsesKta() {
+    let timerInterval;
+    Swal.fire({
+      title: 'Konfirmasi',
+      text: 'Apakah Anda yakin ingin mengecek proses KTA?',
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: 'Cek (5)',
+      cancelButtonText: 'Batal',
+      confirmButtonColor: '#8b5a2b',
+      cancelButtonColor: '#6c757d',
+      allowOutsideClick: false,
+      didOpen: () => {
+        const confirmBtn = Swal.getConfirmButton();
+        confirmBtn.disabled = true;
+        let timeLeft = 5;
+
+        timerInterval = setInterval(() => {
+          timeLeft -= 1;
+          if (timeLeft > 0) {
+            confirmBtn.textContent = `Cek (${timeLeft})`;
+          } else {
+            confirmBtn.textContent = 'Cek';
+            confirmBtn.disabled = false;
+            clearInterval(timerInterval);
+          }
+        }, 1000);
+      },
+      willClose: () => {
+        clearInterval(timerInterval);
+      }
+    }).then((result) => {
+      if (result.isConfirmed) {
+        window.location.href = 'public.html';
+      }
+    });
+  }
+
+  function capitalizeName(inputElement) {
+    let text = inputElement.value;
+    inputElement.value = text.toLowerCase().replace(/\b(\w)/g, s => s.toUpperCase());
+  }
+
+  function showPreview() {
+    var form = document.getElementById('ktaForm');
+    if (!form.checkValidity()) { form.reportValidity(); return; }
+
+    var inputTglLahir = document.getElementById('tglLahir').value;
+    if (!inputTglLahir || inputTglLahir.trim() === "") {
+      Swal.fire({ icon: 'warning', title: 'Data Belum Lengkap!', text: 'Tanggal Lahir wajib diisi sebelum mengirim pendaftaran.', confirmButtonColor: '#8b5a2b' });
+      return;
+    }
+
+    capitalizeName(document.getElementById('nama'));
+    capitalizeName(document.getElementById('tempatLahir'));
+
+    formData = {
+      nama: document.getElementById('nama').value,
+      jk: document.getElementById('jk').value,
+      tempatLahir: document.getElementById('tempatLahir').value,
+      tglLahir: document.getElementById('tglLahir').value,
+      golongan: document.getElementById('golongan').value,
+      agama: document.getElementById('agama').value,
+      alamat: document.getElementById('alamat').value,
+      darah: document.getElementById('darah').value,
+      kelas: document.getElementById('kelas').value
+    };
+
+    document.getElementById('previewContent').innerHTML = `
+      <tbody>
+        <tr><th width="35%" class="ps-3">Nama</th><td>${formData.nama}</td></tr>
+        <tr><th class="ps-3">JK / Kelas</th><td>${formData.jk} / <span class="badge bg-primary">${formData.kelas}</span></td></tr>
+        <tr><th class="ps-3">TTL</th><td>${formData.tempatLahir}, ${formData.tglLahir}</td></tr>
+        <tr><th class="ps-3">Golongan</th><td>${formData.golongan}</td></tr>
+        <tr><th class="ps-3">Agama / Darah</th><td>${formData.agama} / ${formData.darah}</td></tr>
+        <tr><th class="ps-3">Alamat</th><td>${formData.alamat}</td></tr>
+      </tbody>`;
+    document.getElementById('agreeFee').checked = false;
+    previewModal.show();
+  }
+
+  async function submitForm() {
+    if (!document.getElementById('agreeFee').checked) {
+      Swal.fire('Perhatian!', 'Anda harus menyetujui biaya pembuatan KTA untuk melanjutkan pengiriman data.', 'warning');
+      return;
+    }
+    previewModal.hide();
+    document.getElementById('loading').style.display = 'flex';
+
+    try {
+      const res = await callGasApi('submitData', { data: formData });
+      document.getElementById('loading').style.display = 'none';
+
+      if (res && res.status === "Success") {
+        document.getElementById('success').style.display = 'flex';
+      } else if (res && res.status === "Duplicate") {
+        Swal.fire({ icon: 'warning', title: 'Data Ganda!', text: res.message });
+      } else {
+        Swal.fire('Gagal!', (res && res.message) ? res.message : 'Gagal mengirim data.', 'error');
+      }
+    } catch (err) {
+      document.getElementById('loading').style.display = 'none';
+      Swal.fire('Kendala Koneksi', err.message || 'Gagal menghubungi server. Silakan coba lagi.', 'error');
+    }
+  }
+
+  function resetFormToStart() {
+    document.getElementById('success').style.display = 'none';
+    document.getElementById('ktaForm').reset();
+    document.getElementById('tglLahir')._flatpickr.clear();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+</script>
+</body>
+</html>
